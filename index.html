@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deriv AI Digit Bot</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#14171c;--muted:#667085;--line:#e3e6ea;--accent:#e5383b;--good:#12a150;--bad:#d92d20;--bar:#cfd5dd;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1216;--card:#181c22;--text:#eceff3;--muted:#8b95a3;--line:#2a313a;--accent:#ff5a5f;--good:#32d583;--bad:#f97066;--bar:#2f3742;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text)}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:5}
+h1{font-size:17px;margin:0}
+.status{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--bad)}
+.dot.on{background:var(--good)}
+nav{display:flex;gap:4px;padding:8px 12px;overflow-x:auto;background:var(--card);border-bottom:1px solid var(--line)}
+nav button{border:0;background:transparent;color:var(--muted);padding:8px 14px;border-radius:8px;font:inherit;cursor:pointer;white-space:nowrap}
+nav button.active{background:var(--accent);color:#fff}
+main{max-width:900px;margin:0 auto;padding:14px}
+section{display:none}
+section.active{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.card h2{font-size:13px;margin:0 0 10px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+label{display:flex;flex-direction:column;font-size:12px;color:var(--muted);gap:4px;flex:1;min-width:120px}
+input,select{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);width:100%}
+button.btn{font:inherit;border:0;border-radius:8px;padding:9px 16px;background:var(--accent);color:#fff;cursor:pointer}
+button.btn.alt{background:var(--bar);color:var(--text)}
+.big{font-size:38px;font-weight:700;letter-spacing:.02em}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{padding:10px;border:1px solid var(--line);border-radius:10px}
+.stat small{color:var(--muted);display:block;font-size:11px}
+.stat b{font-size:20px}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{width:28px;height:28px;border-radius:6px;display:grid;place-items:center;font-weight:600;background:var(--bar)}
+.chip.last{outline:2px solid var(--accent)}
+.bars{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;align-items:end;height:150px}
+.bar{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:11px;color:var(--muted)}
+.bar i{display:block;width:100%;background:var(--bar);border-radius:4px 4px 0 0;min-height:2px}
+.bar.hi i{background:var(--accent)}
+.bar.lo i{background:var(--good)}
+.bar b{color:var(--text);font-size:13px;margin-top:4px}
+.pos{color:var(--good)}.neg{color:var(--bad)}
+.log{font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;max-height:340px;overflow:auto;white-space:pre-wrap}
+.note{font-size:12px;color:var(--muted)}
+.warn{border-left:3px solid var(--accent);padding-left:10px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:6px 4px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--muted);font-weight:500;font-size:11px;text-transform:uppercase}
+.tw{overflow-x:auto}
+.btn.buy{background:var(--good)}.btn.sell{background:var(--bad)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Deriv AI Digit Bot</h1>
+  <div class="status"><b id="acctBadge"></b><span class="dot" id="dot"></span><span id="statusTxt">Disconnected</span></div>
+</header>
+<nav id="tabs">
+  <button data-t="dash" class="active">Dashboard</button>
+  <button data-t="ai">AI Prediction</button>
+  <button data-t="bot">Bot</button>
+  <button data-t="mx">Gold &amp; BTC</button>
+  <button data-t="earn">Earnings</button>
+  <button data-t="sim">Simulation</button>
+  <button data-t="conn">Connection</button>
+  <button data-t="log">Log</button>
+</nav>
+<main>
+
+<!-- DASHBOARD -->
+<section id="dash" class="active">
+  <div class="card">
+    <div class="row">
+      <label>Index
+        <select id="symbol">
+          <option value="R_10">Volatility 10 Index</option>
+          <option value="R_25">Volatility 25 Index</option>
+          <option value="R_50">Volatility 50 Index</option>
+          <option value="R_75">Volatility 75 Index</option>
+          <option value="R_100" selected>Volatility 100 Index</option>
+          <option value="1HZ10V">Volatility 10 (1s) Index</option>
+          <option value="1HZ25V">Volatility 25 (1s) Index</option>
+          <option value="1HZ50V">Volatility 50 (1s) Index</option>
+          <option value="1HZ75V">Volatility 75 (1s) Index</option>
+          <option value="1HZ100V">Volatility 100 (1s) Index</option>
+        </select>
+      </label>
+      <button class="btn" id="connectBtn">Connect</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Live price</h2>
+    <div class="big" id="price">—</div>
+    <div class="note">Last digit: <b id="lastDigit">—</b> · Ticks loaded: <b id="tickCount">0</b></div>
+  </div>
+  <div class="card">
+    <h2>Last 40 digits</h2>
+    <div class="chips" id="chips"></div>
+  </div>
+  <div class="card">
+    <h2>Digit frequency (last 1000 ticks)</h2>
+    <div class="bars" id="freqBars"></div>
+  </div>
+</section>
+
+<!-- AI -->
+<section id="ai">
+  <div class="card">
+    <h2>Next digit prediction</h2>
+    <div class="grid">
+      <div class="stat"><small>Predicted digit (Matches)</small><b id="predDigit" style="font-size:38px">—</b></div>
+      <div class="stat"><small>Confidence</small><b id="predConf">—</b></div>
+      <div class="stat"><small>Safest Differs digit</small><b id="diffDigit" style="font-size:38px">—</b></div>
+      <div class="stat"><small>Differs probability</small><b id="diffConf">—</b></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>AI probability per digit (next tick)</h2>
+    <div class="bars" id="probBars"></div>
+    <p class="note">Red = highest probability (Matches pick) · Green = lowest (Differs pick)</p>
+  </div>
+  <div class="card">
+    <h2>Model weights</h2>
+    <div class="grid" id="modelW"></div>
+    <p class="note">Ensemble of a frequency model and order-1 / order-2 Markov chains. Weights adapt to whichever has been scoring best recently.</p>
+  </div>
+  <div class="card">
+    <h2>Live accuracy check</h2>
+    <div class="grid">
+      <div class="stat"><small>Predictions scored</small><b id="accN">0</b></div>
+      <div class="stat"><small>Hit rate (all)</small><b id="accAll">—</b></div>
+      <div class="stat"><small>Hit rate (last 200)</small><b id="accRec">—</b></div>
+      <div class="stat"><small>Random baseline</small><b>10.0%</b></div>
+      <div class="stat"><small>Z-score vs random</small><b id="accZ">—</b></div>
+    </div>
+    <p class="note warn">Deriv synthetic indices are generated by a random number generator. Expect the hit rate to hover around 10% and the Z-score near 0. A Z above about 3 over thousands of ticks would be unusual; anything less is noise. Treat predictions as entertainment, not an edge.</p>
+  </div>
+</section>
+
+<!-- BOT -->
+<section id="bot">
+  <div class="card">
+    <h2>Strategy</h2>
+    <div class="row">
+      <label>Mode
+        <select id="mode"><option value="matches">Matches (AI top digit)</option><option value="differs">Differs (AI lowest digit)</option></select>
+      </label>
+      <label>Min confidence %
+        <input id="minConf" type="number" value="12" step="0.5">
+      </label>
+      <label>Stake (USD)
+        <input id="stake" type="number" value="1" step="0.5" min="0.35">
+      </label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label>Stop loss (USD, 0 = off)
+        <input id="stopLoss" type="number" value="10">
+      </label>
+      <label>Take profit (USD, 0 = off)
+        <input id="takeProfit" type="number" value="10">
+      </label>
+      <label>Max trades (0 = unlimited)
+        <input id="maxTrades" type="number" value="50">
+      </label>
+      <label>Cooldown (ticks)
+        <input id="cooldown" type="number" value="2" min="0">
+      </label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label>Trading mode
+        <select id="trMode"><option value="paper">Paper (simulated, no account)</option><option value="live">Live (Deriv demo or real account, set in Connection tab)</option></select>
+      </label>
+      <button class="btn" id="botBtn">Start bot</button>
+      <button class="btn alt" id="resetBtn">Reset stats</button>
+    </div>
+    <p class="note">Each trade is a 1-tick contract on the predicted digit. Paper mode settles on the next tick using approximate payouts (Matches ≈ 8.5× profit, Differs ≈ 0.095×). Start in paper mode, then use a demo account before anything else.</p>
+  </div>
+  <div class="card">
+    <h2>Results</h2>
+    <div class="grid">
+      <div class="stat"><small>Trades</small><b id="sTrades">0</b></div>
+      <div class="stat"><small>Wins / Losses</small><b id="sWL">0 / 0</b></div>
+      <div class="stat"><small>Win rate</small><b id="sRate">—</b></div>
+      <div class="stat"><small>Profit / Loss</small><b id="sPL">0.00</b></div>
+      <div class="stat"><small>Balance</small><b id="sBal">1000.00</b></div>
+      <div class="stat"><small>Open trade</small><b id="sOpen">none</b></div>
+    </div>
+  </div>
+</section>
+
+<!-- GOLD & BTC -->
+<section id="mx">
+  <div class="card">
+    <h2>Market</h2>
+    <div class="row">
+      <label>Asset
+        <select id="mxAsset"><option value="frxXAUUSD">Gold (XAU/USD)</option><option value="cryBTCUSD">Bitcoin (BTC/USD)</option></select>
+      </label>
+      <label>Multiplier<select id="mxMult"></select></label>
+      <label>Trading mode
+        <select id="mxMode"><option value="paper">Paper (simulated)</option><option value="live">Live (Deriv demo or real account)</option></select>
+      </label>
+    </div>
+    <div class="grid" style="margin-top:10px">
+      <div class="stat"><small>Price</small><b id="mxPrice">—</b></div>
+      <div class="stat"><small>AI signal</small><b id="mxSig" style="font-size:15px">—</b></div>
+      <div class="stat"><small>AI accuracy (last 200)</small><b id="mxAiAcc">—</b></div>
+      <div class="stat"><small>Ticks studied</small><b id="mxAiN">0</b></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Multi buy / multi sell settings</h2>
+    <div class="row">
+      <label>Direction
+        <select id="mxSide"><option value="auto">Auto (AI decides)</option><option value="buy">Multi buy only</option><option value="sell">Multi sell only</option><option value="hedge">Buy + sell together</option></select>
+      </label>
+      <label>Stake per position (USD)<input id="mxStake" type="number" value="1" step="0.5" min="0.35"></label>
+      <label>Positions per entry<input id="mxCount" type="number" value="2" min="1"></label>
+      <label>Max open positions (0 = unlimited)<input id="mxMaxOpen" type="number" value="6" min="1"></label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label>Stop loss per position (USD)<input id="mxSL" type="number" value="0.5" step="0.1" min="0"></label>
+      <label>Take profit per position (USD)<input id="mxTP" type="number" value="1" step="0.1" min="0"></label>
+      <label>Seconds between entries<input id="mxGap" type="number" value="20" min="0"></label>
+      
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label>Total loss cap (USD)<input id="mxCapLoss" type="number" value="5" min="0"></label>
+      <label>Total profit target (USD)<input id="mxCapProfit" type="number" value="10" min="0"></label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label>AI edge (% above 50 needed)<input id="mxEdge" type="number" value="5" step="1" min="0"></label>
+      <label>Min recent AI accuracy %<input id="mxMinAcc" type="number" value="50" step="1" min="0"></label>
+      <label style="flex-direction:row;align-items:center;gap:8px;color:var(--text)"><input id="mxAiExit" type="checkbox" checked style="width:auto"> Close when AI flips</label>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn" id="mxBotBtn">Start bot</button>
+      <button class="btn buy" id="mxBuyNow">Buy now</button>
+      <button class="btn sell" id="mxSellNow">Sell now</button>
+      <button class="btn alt" id="mxCloseAll">Close all</button>
+      <button class="btn alt" id="mxReset">Reset stats</button>
+    </div>
+    <p class="note">The AI studies price moves tick by tick. It learns from every new tick and checks each guess against what happened about 10 ticks later. It only trades when its recent accuracy is at least your minimum, and it can close positions when it changes its mind. Accuracy near 50% means no edge. Positions are multiplier contracts (up = buy, down = sell). The loss cap counts realized plus open P/L across all positions: when it is hit, the bot closes everything and halts. The profit target does the same to lock gains. Stop loss must be below the stake. Worst case with these settings is roughly max open × stake.</p>
+    <p class="note warn" id="mxHalt"></p>
+  </div>
+  <div class="card">
+    <h2>Results</h2>
+    <div class="grid">
+      <div class="stat"><small>Realized P/L</small><b id="mxReal">0.00</b></div>
+      <div class="stat"><small>Open P/L</small><b id="mxOpenPL">0.00</b></div>
+      <div class="stat"><small>Total P/L</small><b id="mxTotal">0.00</b></div>
+      <div class="stat"><small>Closed (W / L)</small><b id="mxWL">0 (0 / 0)</b></div>
+      <div class="stat"><small>Loss cap used</small><b id="mxCapUsed">0%</b></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Open positions</h2>
+    <div class="tw"><table>
+      <thead><tr><th>#</th><th>Side</th><th>Entry</th><th>Now</th><th>P/L</th><th>SL</th><th>TP</th><th></th></tr></thead>
+      <tbody id="mxRows"></tbody>
+    </table></div>
+  </div>
+</section>
+
+<!-- EARNINGS -->
+<section id="earn">
+  <div class="card">
+    <div class="row">
+      <label>Show
+        <select id="eFilter"><option value="all">All (no simulation)</option><option value="real">Real money only</option><option value="demo">Demo account only</option><option value="paper">Paper only</option><option value="sim">Simulation only</option></select>
+      </label>
+      <button class="btn alt" id="eExport">Export CSV</button>
+      <button class="btn alt" id="eClear">Clear history</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Money made</h2>
+    <div class="big" id="eNet">0.00 USD</div>
+    <div class="note" id="eNote"></div>
+  </div>
+  <div class="card">
+    <h2>Breakdown</h2>
+    <div class="grid">
+      <div class="stat"><small>Real money P/L (all time)</small><b id="eReal">0.00</b></div>
+      <div class="stat"><small>Today</small><b id="eToday">0.00</b></div>
+      <div class="stat"><small>Digit bot</small><b id="eDigits">0.00</b></div>
+      <div class="stat"><small>Gold / BTC bot</small><b id="eMx">0.00</b></div>
+      <div class="stat"><small>Trades</small><b id="eTrades">0</b></div>
+      <div class="stat"><small>Win rate</small><b id="eRate">—</b></div>
+      <div class="stat"><small>Gross profit</small><b id="eGP">0.00</b></div>
+      <div class="stat"><small>Gross loss</small><b id="eGL">0.00</b></div>
+      <div class="stat"><small>Best / worst trade</small><b id="eBW" style="font-size:15px">—</b></div>
+      <div class="stat"><small>Profit factor</small><b id="ePF">—</b></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Profit over time</h2>
+    <div id="eChart"></div>
+  </div>
+  <div class="card">
+    <h2>Profit cap for all bots</h2>
+    <div class="row">
+      <label>Stop everything at profit (USD)<input id="gProfit" type="number" value="20" min="0"></label>
+      <label>Stop everything at loss (USD)<input id="gLoss" type="number" value="20" min="0"></label>
+    </div>
+    <p class="note">Applies to the digit bot and the Gold/BTC bot together, counting everything since the last reset. When either cap is reached, every bot stops and all open positions close. Set 0 to turn a cap off. Each Gold/BTC position also has its own take profit.</p>
+    <p class="note warn" id="gStatus"></p>
+  </div>
+  <div class="card">
+    <h2>Recent trades</h2>
+    <div class="tw"><table>
+      <thead><tr><th>Time</th><th>Bot</th><th>Trade</th><th>P/L</th><th>Mode</th></tr></thead>
+      <tbody id="eRows"></tbody>
+    </table></div>
+  </div>
+</section>
+
+<!-- SIMULATION -->
+<section id="sim">
+  <div class="card">
+    <h2>How it works</h2>
+    <p class="note" style="margin:0">The simulation makes up price ticks on your device. It needs no internet, no account and no token, and it only ever trades on paper. While it runs, both bots use the live prediction engine and your current settings.</p>
+    <ol class="note" style="margin:8px 0 0;padding-left:18px">
+      <li>Press <b>Start simulation</b>.</li>
+      <li><b>AI Prediction</b> tab: probabilities update every tick and the hit rate stays near 10%.</li>
+      <li><b>Bot</b> tab: Matches or Differs trades open and settle on the next tick.</li>
+      <li><b>Gold &amp; BTC</b> tab: buy and sell positions open, hit stop loss or take profit, and the loss cap can halt the bot.</li>
+    </ol>
+  </div>
+  <div class="card">
+    <h2>Controls</h2>
+    <div class="row">
+      <label>Speed
+        <select id="simSpeed"><option value="2">2 ticks / sec</option><option value="5" selected>5 ticks / sec</option><option value="10">10 ticks / sec</option><option value="25">25 ticks / sec</option></select>
+      </label>
+      <label>Gold / BTC market
+        <select id="simScen"><option value="up">Uptrend</option><option value="down">Downtrend</option><option value="chop">Choppy (back and forth)</option><option value="rand">Random walk</option></select>
+      </label>
+      <label style="flex-direction:row;align-items:center;gap:8px;color:var(--text)"><input id="simAuto" type="checkbox" checked style="width:auto"> Auto-start both bots</label>
+    </div>
+    <div class="row" style="margin-top:12px"><button class="btn" id="simBtn">Start simulation</button></div>
+    <p class="note">With auto-start on, the simulation lowers the Matches confidence and the Gold/BTC entry gap so you see trades quickly. The Gold/BTC bot uses the asset and multiplier chosen on its tab.</p>
+  </div>
+  <div class="card">
+    <h2>Live view</h2>
+    <div class="grid">
+      <div class="stat"><small>Simulated ticks</small><b id="simTicks">0</b></div>
+      <div class="stat"><small>Index price / last digit</small><b id="simDigit">—</b></div>
+      <div class="stat"><small>AI predicted digit</small><b id="simPick">—</b></div>
+      <div class="stat"><small>Digit bot P/L (trades)</small><b id="simDigitPL">0.00</b></div>
+      <div class="stat"><small>Gold / BTC price</small><b id="simMxPrice">—</b></div>
+      <div class="stat"><small>Open positions</small><b id="simMxOpen">0</b></div>
+      <div class="stat"><small>Gold / BTC total P/L</small><b id="simMxPL">0.00</b></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Event feed</h2>
+    <div class="log" id="simFeed"></div>
+    <p class="note warn">The prices are random, so results here say nothing about real markets. The uptrend and downtrend scenarios are deliberately easy for a trend-following bot.</p>
+  </div>
+</section>
+
+<!-- CONNECTION -->
+<section id="conn">
+  <div class="card">
+    <h2>Market data (no login needed)</h2>
+    <label>Public WebSocket URL
+      <input id="pubUrl" value="wss://api.derivws.com/trading/v1/options/ws/public">
+    </label>
+    <p class="note">Used for live ticks and history. This is enough for the Dashboard, AI Prediction and paper trading.</p>
+  </div>
+  <div class="card">
+    <h2>Live trading (optional)</h2>
+    <div class="row">
+      <label>App ID<input id="appId" placeholder="your registered app id"></label>
+      <label>Account ID<input id="accId" placeholder="your demo or real account ID"></label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label>Account type
+        <select id="acctType"><option value="demo">Demo (virtual money)</option><option value="real">Real (real money)</option></select>
+      </label>
+      <label>Type REAL to allow real-money trading<input id="realConfirm" placeholder="only needed for a real account"></label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label>Personal access token (PAT)<input id="pat" type="password" placeholder="paste token"></label>
+      <button class="btn alt" id="acctsBtn">Load my accounts</button>
+      <button class="btn" id="liveBtn">Connect trading</button>
+    </div>
+    <p class="note warn">Real-money mode places real trades and can lose your whole stake on every trade. Choose the account type that matches the account ID you enter. Deriv’s own limits (minimum and maximum stake, request rate, your balance) still apply, and the bot stops after 5 trade errors in a row.</p>
+    <p class="note">Create an app, an access token and a demo account at developers.deriv.com. The token stays in this page only and is never stored. The page exchanges it for a one-time WebSocket URL (OTP), then places trades through it. If your browser blocks the OTP request (CORS), run this file from a local server (for example <code>python3 -m http.server</code>) or register that origin with Deriv.</p>
+    <div class="note" id="liveStatus">Not connected.</div>
+  </div>
+  <div class="card">
+    <h2>My accounts (demo and real)</h2>
+    <div class="tw"><table>
+      <thead><tr><th>Type</th><th>Account ID</th><th>Balance</th><th>Status</th><th></th></tr></thead>
+      <tbody id="acctRows"><tr><td colspan="5" class="note">Enter your App ID and token above, then tap Load my accounts.</td></tr></tbody>
+    </table></div>
+    <p class="note" id="acctNote">Tap Use on a row to fill in the account ID and account type, then tap Connect trading. The token is only sent to Deriv to fetch this list and is not saved.</p>
+  </div>
+</section>
+
+<!-- LOG -->
+<section id="log">
+  <div class="card"><h2>Activity log</h2><div class="log" id="logBox"></div></div>
+</section>
+
+</main>
+
+<script>
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+const DEC = {R_10:3,R_25:3,R_50:4,R_75:4,R_100:2,'1HZ10V':2,'1HZ25V':2,'1HZ50V':2,'1HZ75V':2,'1HZ100V':2};
+const MAX = 5000;
+
+// ---------- tabs ----------
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('active', x === b));
+  document.querySelectorAll('main section').forEach(s => s.classList.toggle('active', s.id === b.dataset.t));
+});
+
+// ---------- log ----------
+const logs = [];
+function log(msg){
+  const t = new Date().toLocaleTimeString();
+  logs.push(`[${t}] ${msg}`);
+  if (logs.length > 300) logs.shift();
+  const box = $('logBox');
+  box.textContent = logs.slice().reverse().join('\n');
+}
+
+// ---------- AI ----------
+const AI = {
+  scores: {freq:0, m1:0, m2:0},
+  uniform(){ return Array(10).fill(0.1); },
+  freq(d){
+    const p = Array(10).fill(1), n = Math.min(d.length, 300);
+    for (let i = 0; i < n; i++) p[d[d.length-1-i]] += Math.pow(0.995, i);
+    return norm(p);
+  },
+  markov(d, order){
+    if (d.length < order + 30) return this.uniform();
+    const start = Math.max(0, d.length - 3000);
+    const ctx = d.slice(d.length - order).join('');
+    const p = Array(10).fill(1);
+    for (let i = start; i + order < d.length; i++){
+      let ok = true;
+      for (let k = 0; k < order; k++) if (d[i+k] !== d[d.length-order+k]) { ok = false; break; }
+      if (ok) p[d[i+order]]++;
+    }
+    return norm(p);
+  },
+  predict(d){
+    const models = {freq:this.freq(d), m1:this.markov(d,1), m2:this.markov(d,2)};
+    const keys = Object.keys(models);
+    const ex = keys.map(k => Math.exp(this.scores[k]));
+    const sum = ex.reduce((a,b)=>a+b,0);
+    const w = {}; keys.forEach((k,i) => w[k] = ex[i]/sum);
+    const p = Array(10).fill(0);
+    keys.forEach(k => models[k].forEach((v,i) => p[i] += w[k]*v));
+    return {p:norm(p), models, w};
+  },
+  learn(models, actual){
+    for (const k in models) this.scores[k] = 0.98*this.scores[k] + Math.log(models[k][actual]);
+  }
+};
+function norm(a){ const s = a.reduce((x,y)=>x+y,0); return a.map(v=>v/s); }
+const argmax = a => a.indexOf(Math.max(...a));
+const argmin = a => a.indexOf(Math.min(...a));
+
+// ---------- state ----------
+const S = {
+  sim:false, acct:'demo', ws:null, sym:'R_100', digits:[], pip:2, pred:null,
+  acc:{n:0, hit:0, recent:[]},
+  bot:{running:false, trades:0, wins:0, losses:0, pl:0, bal:1000, open:null, cool:0, liveBusy:false, live:null}
+};
+
+// ---------- public websocket ----------
+let pingT = null, reconnT = null, wantConnected = false;
+function setStatus(on, txt){ $('dot').classList.toggle('on', on); $('statusTxt').textContent = txt; $('connectBtn').textContent = wantConnected ? 'Disconnect' : 'Connect'; }
+function fmt(q, pip){ return Number(q).toFixed(pip); }
+function lastDigitOf(q, pip){ const s = fmt(q, pip); return +s[s.length-1]; }
+
+function connect(){
+  wantConnected = true;
+  clearTimeout(reconnT);
+  if (S.ws) { try{ S.ws.close(); }catch(e){} }
+  setStatus(false, 'Connecting…');
+  let ws;
+  try { ws = new WebSocket($('pubUrl').value.trim()); } catch(e){ log('Bad URL: '+e.message); return; }
+  S.ws = ws;
+  ws.onopen = () => {
+    setStatus(true, 'Connected · ' + S.sym);
+    log('Public socket connected');
+    subscribe();
+    clearInterval(pingT);
+    pingT = setInterval(() => ws.readyState === 1 && ws.send(JSON.stringify({ping:1})), 30000);
+  };
+  ws.onmessage = e => onPublic(JSON.parse(e.data));
+  ws.onclose = () => {
+    setStatus(false, 'Disconnected');
+    clearInterval(pingT);
+    if (wantConnected) { log('Socket closed, retrying in 3s'); reconnT = setTimeout(connect, 3000); }
+  };
+  ws.onerror = () => log('Socket error');
+}
+function disconnect(){ wantConnected = false; clearTimeout(reconnT); if (S.ws) S.ws.close(); setStatus(false,'Disconnected'); }
+
+function subscribe(){
+  S.digits = []; S.pred = null;
+  AI.scores = {freq:0, m1:0, m2:0};
+  S.pip = DEC[S.sym] ?? 2;
+  const ws = S.ws;
+  ws.send(JSON.stringify({forget_all:'ticks'}));
+  ws.send(JSON.stringify({ticks_history:S.sym, count:1000, end:'latest', style:'ticks', req_id:1}));
+  ws.send(JSON.stringify({ticks:S.sym, subscribe:1, req_id:2}));
+  MX.subId = null; mxSubscribe();
+  render();
+}
+
+function onPublic(m){
+  if (m.error){ log('API error: ' + (m.error.message || JSON.stringify(m.error))); return; }
+  if (m.msg_type === 'history' && m.echo_req && m.echo_req.ticks_history === MX.sym && m.history){
+    MX.pip = m.pip_size ?? MX.pip; MX.f = MX.s = null; MX.n = 0; MA.reset();
+    m.history.prices.forEach(x => mxEma(+x));
+    MX.price = +m.history.prices[m.history.prices.length-1];
+    mxRender(); return;
+  }
+  if (m.msg_type === 'tick' && m.tick && (m.tick.symbol || m.tick.underlying_symbol) === MX.sym){
+    if (m.subscription) MX.subId = m.subscription.id;
+    if (m.tick.pip_size) MX.pip = m.tick.pip_size;
+    mxTick(+m.tick.quote); return;
+  }
+  if (m.msg_type === 'history' && m.history){
+    const pip = m.pip_size ?? S.pip; S.pip = pip;
+    const ds = m.history.prices.map(p => lastDigitOf(p, pip));
+    S.digits = ds.concat(S.digits).slice(-MAX);
+    log(`Loaded ${ds.length} historical ticks`);
+    S.pred = AI.predict(S.digits);
+    render();
+  } else if (m.msg_type === 'tick' && m.tick && (m.tick.symbol || m.tick.underlying_symbol) === S.sym){
+    const t = m.tick;
+    if (t.pip_size) S.pip = t.pip_size;
+    onTick(t.quote, lastDigitOf(t.quote, S.pip));
+  }
+}
+
+function onTick(quote, digit){
+  $('price').textContent = fmt(quote, S.pip);
+  // score previous prediction
+  if (S.pred){
+    const hit = argmax(S.pred.p) === digit ? 1 : 0;
+    S.acc.n++; S.acc.hit += hit; S.acc.recent.push(hit);
+    if (S.acc.recent.length > 200) S.acc.recent.shift();
+    AI.learn(S.pred.models, digit);
+  }
+  S.digits.push(digit);
+  if (S.digits.length > MAX) S.digits.shift();
+  settlePaper(digit);
+  S.pred = AI.predict(S.digits);
+  render();
+  botStep();
+}
+
+// ---------- rendering ----------
+function bars(el, vals, fmtFn, hi, lo){
+  const max = Math.max(...vals, 1e-9);
+  el.innerHTML = vals.map((v,i) =>
+    `<div class="bar ${i===hi?'hi':''} ${i===lo?'lo':''}"><i style="height:${Math.max(2, v/max*100)}%"></i><b>${i}</b><span>${fmtFn(v)}</span></div>`).join('');
+}
+function render(){
+  const d = S.digits;
+  $('tickCount').textContent = d.length;
+  $('lastDigit').textContent = d.length ? d[d.length-1] : '—';
+  $('chips').innerHTML = d.slice(-40).map((v,i,a) => `<div class="chip ${i===a.length-1?'last':''}">${v}</div>`).join('');
+  const recent = d.slice(-1000), cnt = Array(10).fill(0);
+  recent.forEach(v => cnt[v]++);
+  const fr = recent.length ? cnt.map(c => c/recent.length) : cnt;
+  bars($('freqBars'), fr, v => (v*100).toFixed(1)+'%', recent.length?argmax(fr):-1, recent.length?argmin(fr):-1);
+  if (S.pred){
+    const p = S.pred.p, hi = argmax(p), lo = argmin(p);
+    $('predDigit').textContent = hi;
+    $('predConf').textContent = (p[hi]*100).toFixed(1) + '%';
+    $('diffDigit').textContent = lo;
+    $('diffConf').textContent = ((1-p[lo])*100).toFixed(1) + '%';
+    bars($('probBars'), p, v => (v*100).toFixed(1)+'%', hi, lo);
+    $('modelW').innerHTML = Object.entries(S.pred.w).map(([k,v]) =>
+      `<div class="stat"><small>${{freq:'Frequency',m1:'Markov-1',m2:'Markov-2'}[k]}</small><b>${(v*100).toFixed(0)}%</b></div>`).join('');
+  }
+  const a = S.acc;
+  $('accN').textContent = a.n;
+  if (a.n){
+    const r = a.hit/a.n;
+    $('accAll').textContent = (r*100).toFixed(1)+'%';
+    $('accRec').textContent = a.recent.length ? (a.recent.reduce((x,y)=>x+y,0)/a.recent.length*100).toFixed(1)+'%' : '—';
+    $('accZ').textContent = ((r-0.1)/Math.sqrt(0.09/a.n)).toFixed(2);
+  }
+  const b = S.bot;
+  $('sTrades').textContent = b.trades;
+  $('sWL').textContent = `${b.wins} / ${b.losses}`;
+  $('sRate').textContent = b.trades ? (b.wins/b.trades*100).toFixed(1)+'%' : '—';
+  $('sPL').textContent = b.pl.toFixed(2);
+  $('sPL').className = b.pl > 0 ? 'pos' : b.pl < 0 ? 'neg' : '';
+  $('sBal').textContent = b.bal.toFixed(2);
+  $('sOpen').textContent = b.open ? `${b.open.type} ${b.open.digit}` : 'none';
+  $('botBtn').textContent = b.running ? 'Stop bot' : 'Start bot';
+}
+
+// ---------- bot ----------
+function cfg(){
+  return {
+    mode:$('mode').value, minConf:+$('minConf').value/100, stake:+$('stake').value,
+    sl:+$('stopLoss').value, tp:+$('takeProfit').value, max:+$('maxTrades').value,
+    cool:+$('cooldown').value, live:$('trMode').value === 'live' && !S.sim
+  };
+}
+$('mode').onchange = () => { $('minConf').value = $('mode').value === 'matches' ? 12 : 90; };
+
+function pick(c){
+  if (!S.pred) return null;
+  const p = S.pred.p;
+  if (c.mode === 'matches'){
+    const d = argmax(p); return p[d] >= c.minConf ? {digit:d, type:'DIGITMATCH', prob:p[d]} : null;
+  }
+  const d = argmin(p); return (1-p[d]) >= c.minConf ? {digit:d, type:'DIGITDIFF', prob:1-p[d]} : null;
+}
+
+function checkLimits(c){
+  const b = S.bot;
+  if (c.sl > 0 && b.pl <= -c.sl) return 'Stop loss reached';
+  if (c.tp > 0 && b.pl >= c.tp) return 'Take profit reached';
+  if (c.max > 0 && b.trades >= c.max) return 'Max trades reached';
+  return null;
+}
+
+function botStep(){
+  const b = S.bot;
+  if (!b.running) return;
+  if (b.cool > 0){ b.cool--; return; }
+  if (b.open || b.liveBusy) return;
+  const c = cfg();
+  const why = checkLimits(c);
+  if (why){ stopBot(why); return; }
+  const sig = pick(c);
+  if (!sig) return;
+  if (c.live) openLive(c, sig); else openPaper(c, sig);
+}
+
+function openPaper(c, sig){
+  S.bot.open = {...sig, stake:c.stake, mode:'paper'};
+  log(`PAPER ${sig.type==='DIGITMATCH'?'Matches':'Differs'} ${sig.digit} · stake ${c.stake} · p=${(sig.prob*100).toFixed(1)}%`);
+  render();
+}
+function settlePaper(digit){
+  const b = S.bot, o = b.open;
+  if (!o || o.mode !== 'paper') return;
+  const win = o.type === 'DIGITMATCH' ? digit === o.digit : digit !== o.digit;
+  const profit = win ? o.stake * (o.type === 'DIGITMATCH' ? 8.5 : 0.095) : -o.stake;
+  recordResult(win, profit, `digit ${digit}`);
+}
+function recordResult(win, profit, info){
+  const b = S.bot, c = cfg(), o = b.open;
+  b.trades++; win ? b.wins++ : b.losses++; b.pl += profit; b.bal += profit; b.open = null; b.liveBusy = false; b.cool = c.cool;
+  log(`${win?'WIN':'LOSS'} ${profit>=0?'+':''}${profit.toFixed(2)} (${info}) · P/L ${b.pl.toFixed(2)}`);
+  ledgerAdd('Digits', (o ? (o.type === 'DIGITMATCH' ? 'Matches ' : 'Differs ') + o.digit : 'Digit trade') + ' (' + info + ')', profit, c.live ? S.acct : 'paper');
+  const why = checkLimits(c);
+  if (why) stopBot(why);
+  globalCheck();
+  render();
+}
+function stopBot(why){ S.bot.running = false; log('Bot stopped' + (why ? ': ' + why : '')); render(); }
+
+$('botBtn').onclick = () => {
+  const b = S.bot;
+  if (b.running) { stopBot(); return; }
+  if (!S.sim && (!S.ws || S.ws.readyState !== 1)){ alert('Connect to the market first (Dashboard tab).'); return; }
+  if (cfg().live && !(b.live && b.live.ws && b.live.ready)){ alert('Connect trading first (Connection tab), or switch to Paper mode.'); return; }
+  if (cfg().live && S.acct === 'real' && !confirm(`Start the digit bot with REAL money? Stake ${cfg().stake} USD per trade.`)) return;
+  $('gStatus').textContent = ''; b.running = true; b.cool = 0; log(`Bot started (${cfg().live?'LIVE':'paper'}, ${cfg().mode})`); render();
+};
+$('resetBtn').onclick = () => {
+  Object.assign(S.bot, {trades:0, wins:0, losses:0, pl:0, bal:1000, open:null, cool:0, liveBusy:false});
+  S.acc = {n:0, hit:0, recent:[]}; render();
+};
+
+// ---------- live trading (Deriv OTP websocket) ----------
+let rid = 100;
+$('liveBtn').onclick = async () => {
+  const appId = $('appId').value.trim(), acc = $('accId').value.trim(), pat = $('pat').value.trim();
+  if (!appId || !acc || !pat){ alert('Fill in App ID, Account ID and token.'); return; }
+  { const k = ACCTS.find(a => a.account_id === acc); if (k) $('acctType').value = k.account_type; }
+  if ($('acctType').value === 'real' && $('realConfirm').value.trim().toUpperCase() !== 'REAL'){ alert('To trade with real money, type REAL in the confirmation box.'); return; }
+  $('liveStatus').textContent = 'Requesting one-time URL…';
+  try {
+    const r = await fetch(`https://api.derivws.com/trading/v1/options/accounts/${encodeURIComponent(acc)}/otp`, {
+      method:'POST', headers:{'Authorization':'Bearer '+pat, 'Deriv-App-ID':appId}
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    const url = j?.data?.url;
+    if (!url) throw new Error('No URL in response');
+    S.acct = $('acctType').value; openLiveSocket(url);
+  } catch(e){
+    $('liveStatus').textContent = 'Failed: ' + e.message + ' (check credentials, or CORS: run from a local server)';
+    log('OTP failed: ' + e.message);
+  }
+};
+
+function openLiveSocket(url){
+  if (S.bot.live && S.bot.live.ws) try{ S.bot.live.ws.close(); }catch(e){}
+  const ws = new WebSocket(url);
+  const L = S.bot.live = {ws, ready:false};
+  ws.onopen = () => {
+    L.ready = true;
+    L.ping = setInterval(() => { if (ws.readyState === 1) ws.send(JSON.stringify({ping:1})); }, 25000);
+    $('liveStatus').textContent = 'Trading socket connected (' + S.acct.toUpperCase() + ' account).'; updateBadge();
+    log('Trading socket connected');
+    ws.send(JSON.stringify({balance:1, subscribe:1, req_id:rid++}));
+  };
+  ws.onclose = () => { L.ready = false; clearInterval(L.ping); updateBadge(); $('liveStatus').textContent = 'Trading socket closed.'; log('Trading socket closed'); if (S.bot.running && cfg().live) stopBot('Trading socket closed'); };
+  ws.onmessage = e => onLive(JSON.parse(e.data));
+}
+
+function openLive(c, sig){
+  const b = S.bot, L = b.live;
+  if (!L || !L.ready) return;
+  b.liveBusy = true;
+  b.open = {...sig, stake:c.stake, mode:'live', stage:'proposal'};
+  log(`LIVE proposal ${sig.type==='DIGITMATCH'?'Matches':'Differs'} ${sig.digit} · stake ${c.stake}`);
+  L.ws.send(JSON.stringify({
+    proposal:1, amount:c.stake, basis:'stake', contract_type:sig.type, currency:'USD',
+    duration:1, duration_unit:'t', underlying_symbol:S.sym, barrier:String(sig.digit), req_id:rid++
+  }));
+  render();
+}
+
+function onLive(m){
+  if (mxHandle(m)) return;
+  const b = S.bot, o = b.open;
+  if (m.error){
+    log('Trade API error: ' + (m.error.message || JSON.stringify(m.error)));
+    b.errs = (b.errs || 0) + 1; b.lastErr = m.error.message || 'unknown error'; if (b.errs >= 5 && b.running) stopBot('too many trade errors (last: ' + b.lastErr + ')');
+    if (o && o.mode === 'live' && !o.contractId){ b.open = null; b.liveBusy = false; render(); }
+    return;
+  }
+  if (m.msg_type === 'balance' && m.balance){ b.bal = +m.balance.balance; render(); }
+  if (m.msg_type === 'proposal' && m.proposal && o && o.stage === 'proposal'){
+    o.stage = 'buy';
+    S.bot.live.ws.send(JSON.stringify({buy:m.proposal.id, price:+m.proposal.ask_price, req_id:rid++}));
+  }
+  if (m.msg_type === 'buy' && m.buy && o){
+    b.errs = 0; o.contractId = m.buy.contract_id; o.stage = 'open';
+    log(`Bought contract ${o.contractId} @ ${m.buy.buy_price}`);
+    S.bot.live.ws.send(JSON.stringify({proposal_open_contract:1, contract_id:o.contractId, subscribe:1, req_id:rid++}));
+  }
+  if (m.msg_type === 'proposal_open_contract' && m.proposal_open_contract && o && o.contractId === m.proposal_open_contract.contract_id){
+    const c = m.proposal_open_contract;
+    if (c.is_sold || c.status === 'won' || c.status === 'lost'){
+      const profit = +c.profit;
+      if (m.subscription) S.bot.live.ws.send(JSON.stringify({forget:m.subscription.id}));
+      recordResult(profit > 0, profit, 'live');
+    }
+  }
+}
+
+// ---------- Gold / BTC AI (online learning) ----------
+const MA = {
+  w:[0,0,0,0,0,0,0], prices:[], pend:[], hits:[], n:0, idx:0, p:0.5, sd:null, H:10, lr:0.05,
+  reset(){ this.w = [0,0,0,0,0,0,0]; this.prices = []; this.pend = []; this.hits = []; this.n = 0; this.idx = 0; this.p = 0.5; this.sd = null; },
+  sig(z){ return 1 / (1 + Math.exp(-z)); },
+  dot(x){ let z = 0; for (let i = 0; i < x.length; i++) z += this.w[i] * x[i]; return z; },
+  feat(){
+    const a = this.prices, L = a.length;
+    if (L < 25 || !this.sd) return null;
+    const ret = k => (a[L-1] - a[L-1-k]) / a[L-1-k] * 1e4;
+    const zc = (v, k) => Math.max(-4, Math.min(4, v / (this.sd * Math.sqrt(k))));
+    let g = 0, l = 0;
+    for (let i = L - 14; i < L; i++){ const d = a[i] - a[i-1]; if (d > 0) g += d; else l -= d; }
+    const rsi = (g + l) > 0 ? g / (g + l) : 0.5;
+    const tr = MX.s ? (MX.f - MX.s) / MX.s * 1e4 : 0;
+    return [1, zc(ret(1),1), zc(ret(5),5), zc(ret(10),10), zc(ret(20),20), (rsi - 0.5) * 4, zc(tr,10)];
+  },
+  push(pr){
+    const a = this.prices;
+    if (a.length){
+      const r = Math.max(Math.abs((pr - a[a.length-1]) / a[a.length-1] * 1e4), 0.01);
+      this.sd = this.sd === null ? r : 0.98 * this.sd + 0.02 * r;
+    }
+    a.push(pr); if (a.length > 400) a.shift();
+    this.idx++;
+    while (this.pend.length && this.pend[0].idx + this.H <= this.idx){
+      const it = this.pend.shift();
+      if (pr === it.pr) continue;
+      const y = pr > it.pr ? 1 : 0;
+      this.hits.push(((it.p > 0.5) === (y === 1)) ? 1 : 0); if (this.hits.length > 200) this.hits.shift();
+      const err = y - this.sig(this.dot(it.x));
+      for (let i = 0; i < it.x.length; i++) this.w[i] += this.lr * err * it.x[i] - this.lr * 0.002 * this.w[i];
+      this.n++;
+    }
+    const x = this.feat();
+    if (x){ this.p = this.sig(this.dot(x)); this.pend.push({idx:this.idx, x, pr, p:this.p}); }
+  },
+  acc(){ return this.hits.length ? this.hits.reduce((a,b) => a + b, 0) / this.hits.length : null; },
+  decide(edge, minAcc){
+    if (this.hits.length < 50) return null;
+    if (this.acc() < minAcc) return null;
+    if (this.p >= 0.5 + edge) return 'buy';
+    if (this.p <= 0.5 - edge) return 'sell';
+    return null;
+  }
+};
+
+// ---------- Gold & Bitcoin multiplier bot ----------
+const MX = {sym:'frxXAUUSD', price:null, pip:2, subId:null, f:null, s:null, n:0, pos:[], pending:{}, nid:1,
+  running:false, realized:0, trades:0, wins:0, losses:0, last:0, halted:null};
+const MX_MULTS = {frxXAUUSD:[50,100,200,300,500], cryBTCUSD:[5,10,15,20,30]};
+const mc = () => ({
+  side:$('mxSide').value, stake:+$('mxStake').value, mult:+$('mxMult').value,
+  count:Math.max(1, +$('mxCount').value | 0), maxOpen:((+$('mxMaxOpen').value | 0) > 0 ? (+$('mxMaxOpen').value | 0) : Infinity),
+  sl:+$('mxSL').value, tp:+$('mxTP').value, capLoss:+$('mxCapLoss').value, capProfit:+$('mxCapProfit').value,
+  gap:+$('mxGap').value * 1000, edge:+$('mxEdge').value / 100, minAcc:+$('mxMinAcc').value / 100, aiExit:$('mxAiExit').checked, live:$('mxMode').value === 'live' && !S.sim
+});
+function fillMults(){
+  $('mxMult').innerHTML = MX_MULTS[MX.sym].map((v,i) => `<option value="${v}" ${i===1?'selected':''}>x${v}</option>`).join('');
+}
+function mxSubscribe(){
+  const ws = S.ws; if (!ws || ws.readyState !== 1) return;
+  if (MX.subId){ ws.send(JSON.stringify({forget:MX.subId})); MX.subId = null; }
+  MX.f = MX.s = null; MX.n = 0; MX.price = null; MA.reset();
+  ws.send(JSON.stringify({ticks_history:MX.sym, count:200, end:'latest', style:'ticks', req_id:3}));
+  ws.send(JSON.stringify({ticks:MX.sym, subscribe:1, req_id:4}));
+}
+function mxEma(p){
+  MX.f = MX.f === null ? p : MX.f + (2/11) * (p - MX.f);
+  MX.s = MX.s === null ? p : MX.s + (2/41) * (p - MX.s);
+  MX.n++;
+  MA.push(p);
+}
+const mxBps = () => MX.s ? (MX.f - MX.s) / MX.s * 1e4 : 0;
+
+function mxFinal(x, pnl, why){
+  MX.pos = MX.pos.filter(y => y !== x);
+  MX.realized += pnl; MX.trades++; pnl > 0 ? MX.wins++ : MX.losses++;
+  log(`${x.mode==='live'?'LIVE':'PAPER'} ${x.side.toUpperCase()} #${x.id} closed ${pnl>=0?'+':''}${pnl.toFixed(2)} (${why})`);
+  ledgerAdd('Gold/BTC', `${x.side.toUpperCase()} ${MX.sym === 'cryBTCUSD' ? 'BTC' : 'Gold'} #${x.id} (${why})`, pnl, x.mode === 'live' ? (x.acct || S.acct) : 'paper');
+  globalCheck();
+}
+function mxClose(x, pnl, why){
+  if (x.mode === 'paper'){ mxFinal(x, pnl, why); return; }
+  if (x.closing || !(S.bot.live && S.bot.live.ready)) return;
+  x.closing = true;
+  S.bot.live.ws.send(JSON.stringify({sell:x.contractId, price:0, req_id:rid++}));
+  log(`Closing #${x.id} (${why})`);
+}
+function mxCloseAll(why){ MX.pos.slice().forEach(x => mxClose(x, x.pnl || 0, why)); }
+function mxHalt(why){
+  MX.halted = why; MX.running = false; mxCloseAll(why);
+  log('Gold/BTC bot halted: ' + why);
+}
+function mxOpenCount(){ return MX.pos.length + Object.keys(MX.pending).length; }
+
+function mxOpen(side, c){
+  if (MX.price === null) return;
+  if (!c.live){
+    MX.pos.push({id:MX.nid++, side, entry:MX.price, cur:MX.price, stake:c.stake, mult:c.mult, sl:c.sl, tp:c.tp, pnl:0, mode:'paper'});
+    log(`PAPER ${side.toUpperCase()} #${MX.nid-1} @ ${MX.price.toFixed(MX.pip)} · stake ${c.stake} x${c.mult}`);
+    return;
+  }
+  const L = S.bot.live;
+  if (!L || !L.ready){ log('Live socket not connected'); return; }
+  const r = rid++;
+  MX.pending[r] = {side, stake:c.stake, mult:c.mult, sl:c.sl, tp:c.tp, acct:S.acct};
+  const req = {proposal:1, amount:c.stake, basis:'stake', contract_type: side === 'buy' ? 'MULTUP' : 'MULTDOWN',
+    currency:'USD', multiplier:c.mult, underlying_symbol:MX.sym, req_id:r};
+  const lo = {}; if (c.sl > 0) lo.stop_loss = c.sl; if (c.tp > 0) lo.take_profit = c.tp;
+  if (Object.keys(lo).length) req.limit_order = lo;
+  L.ws.send(JSON.stringify(req));
+  log(`LIVE ${side.toUpperCase()} proposal · stake ${c.stake} x${c.mult}`);
+}
+
+function mxTick(p){
+  MX.price = p; mxEma(p);
+  const c = mc();
+  MX.pos.forEach(x => x.age = (x.age || 0) + 1);
+  MX.pos.filter(x => x.mode === 'paper').forEach(x => {
+    x.cur = p;
+    x.pnl = x.stake * x.mult * (x.side === 'buy' ? 1 : -1) * (p - x.entry) / x.entry;
+    if (x.pnl <= -x.stake) mxClose(x, -x.stake, 'stopped out');
+    else if (x.sl > 0 && x.pnl <= -x.sl) mxClose(x, -x.sl, 'stop loss');
+    else if (x.tp > 0 && x.pnl >= x.tp) mxClose(x, x.tp, 'take profit');
+  });
+  if (c.aiExit && c.side === 'auto'){
+    const d = MA.decide(c.edge, c.minAcc);
+    if (d) MX.pos.slice().forEach(x => { if ((x.age || 0) >= 10 && x.side !== d) mxClose(x, x.pnl || 0, 'AI exit'); });
+  }
+  const open = MX.pos.reduce((a,x) => a + (x.pnl || 0), 0), total = MX.realized + open;
+  if (MX.running && !MX.halted){
+    if (c.capLoss > 0 && total <= -c.capLoss) mxHalt(`loss cap reached (${total.toFixed(2)})`);
+    else if (c.capProfit > 0 && total >= c.capProfit) mxHalt(`profit target reached (+${total.toFixed(2)})`);
+  }
+  globalCheck();
+  if (MX.running && !MX.halted && MX.n >= 40 && Date.now() - MX.last >= c.gap){
+    const bps = mxBps(); let sides = [];
+    if (c.side === 'hedge') sides = ['buy','sell'];
+    else if (c.side === 'buy' || c.side === 'sell') sides = [c.side];
+    else { const d = MA.decide(c.edge, c.minAcc); if (d) sides = [d]; }
+    let opened = false;
+    sides.forEach(sd => {
+      if (mxOpenCount() + c.count <= c.maxOpen){
+        for (let i = 0; i < c.count; i++) mxOpen(sd, c);
+        opened = true;
+      }
+    });
+    if (opened) MX.last = Date.now();
+  }
+  mxRender();
+}
+
+// live message handling (multiplier contracts)
+function mxHandle(m){
+  const L = S.bot.live, p = m.req_id && MX.pending[m.req_id];
+  if (p){
+    delete MX.pending[m.req_id];
+    if (m.error){ log('Multiplier error: ' + (m.error.message || JSON.stringify(m.error))); MX.errs = (MX.errs || 0) + 1; MX.lastErr = m.error.message || 'unknown error'; if (MX.errs >= 5 && MX.running) mxHalt('too many trade errors (last: ' + MX.lastErr + ')'); mxRender(); return true; }
+    if (m.msg_type === 'proposal'){
+      const r = rid++; MX.pending[r] = p;
+      L.ws.send(JSON.stringify({buy:m.proposal.id, price:+m.proposal.ask_price, req_id:r}));
+    } else if (m.msg_type === 'buy'){
+      MX.errs = 0;
+      MX.pos.push({id:MX.nid++, side:p.side, entry:MX.price, cur:MX.price, stake:p.stake, mult:p.mult, sl:p.sl, tp:p.tp,
+        pnl:0, mode:'live', acct:p.acct, contractId:m.buy.contract_id});
+      log(`LIVE ${p.side.toUpperCase()} opened, contract ${m.buy.contract_id}`);
+      L.ws.send(JSON.stringify({proposal_open_contract:1, contract_id:m.buy.contract_id, subscribe:1, req_id:rid++}));
+    }
+    mxRender(); return true;
+  }
+  if (m.msg_type === 'proposal_open_contract' && m.proposal_open_contract){
+    const c = m.proposal_open_contract, x = MX.pos.find(y => y.contractId === c.contract_id);
+    if (!x) return false;
+    x.pnl = +c.profit; if (c.current_spot) x.cur = +c.current_spot; if (c.entry_spot) x.entry = +c.entry_spot;
+    if (c.is_sold || c.status === 'won' || c.status === 'lost'){
+      if (m.subscription) L.ws.send(JSON.stringify({forget:m.subscription.id}));
+      mxFinal(x, +c.profit, 'closed');
+    }
+    mxRender(); return true;
+  }
+  if (m.error && m.echo_req && m.echo_req.sell){
+    log('Sell error: ' + m.error.message);
+    const x = MX.pos.find(y => y.contractId === m.echo_req.sell); if (x) x.closing = false;
+    return true;
+  }
+  return false;
+}
+
+function mxRender(){
+  const c = mc();
+  const open = MX.pos.reduce((a,x) => a + (x.pnl || 0), 0), total = MX.realized + open;
+  $('mxPrice').textContent = MX.price === null ? '—' : MX.price.toFixed(MX.pip);
+  const dec = MA.decide(c.edge, c.minAcc), ac = MA.acc();
+  $('mxSig').textContent = MA.hits.length < 50 ? `studying… (${MA.hits.length}/50)` : `${dec ? dec.toUpperCase() : 'WAIT'} · ${(MA.p*100).toFixed(0)}% up`;
+  $('mxAiAcc').textContent = ac === null ? '—' : (ac*100).toFixed(1) + '%';
+  $('mxAiN').textContent = MA.n;
+  const setPL = (id, v) => { $(id).textContent = v.toFixed(2); $(id).className = v > 0 ? 'pos' : v < 0 ? 'neg' : ''; };
+  setPL('mxReal', MX.realized); setPL('mxOpenPL', open); setPL('mxTotal', total);
+  $('mxWL').textContent = `${MX.trades} (${MX.wins} / ${MX.losses})`;
+  $('mxCapUsed').textContent = c.capLoss > 0 ? Math.max(0, Math.min(100, -total / c.capLoss * 100)).toFixed(0) + '%' : 'off';
+  $('mxBotBtn').textContent = MX.running ? 'Stop bot' : 'Start bot';
+  $('mxHalt').textContent = MX.halted ? 'Bot halted: ' + MX.halted : '';
+  $('mxRows').innerHTML = MX.pos.length ? MX.pos.map(x =>
+    `<tr><td>${x.id}</td><td class="${x.side==='buy'?'pos':'neg'}">${x.side.toUpperCase()}${x.mode==='live'?' ·live':''}</td><td>${(+x.entry).toFixed(MX.pip)}</td><td>${(+x.cur).toFixed(MX.pip)}</td>` +
+    `<td class="${x.pnl>=0?'pos':'neg'}">${(x.pnl||0).toFixed(2)}</td><td>${x.sl||'—'}</td><td>${x.tp||'—'}</td><td><button class="btn alt" data-close="${x.id}">Close</button></td></tr>`
+  ).join('') : '<tr><td colspan="8" class="note">No open positions</td></tr>';
+}
+
+$('mxRows').onclick = e => {
+  const id = e.target.dataset && e.target.dataset.close; if (!id) return;
+  const x = MX.pos.find(y => y.id === +id); if (x) mxClose(x, x.pnl || 0, 'manual'); mxRender();
+};
+$('mxAsset').onchange = () => {
+  if (MX.pos.length || MX.running){ alert('Stop the bot and close all positions before changing asset.'); $('mxAsset').value = MX.sym; return; }
+  MX.sym = $('mxAsset').value; fillMults(); mxSubscribe(); mxRender();
+};
+$('mxBotBtn').onclick = () => {
+  if (MX.running){ MX.running = false; log('Gold/BTC bot stopped'); mxRender(); return; }
+  if (!S.sim && (!S.ws || S.ws.readyState !== 1)){ alert('Connect to the market first (Dashboard tab).'); return; }
+  if (mc().live && !(S.bot.live && S.bot.live.ready)){ alert('Connect trading first (Connection tab), or use Paper mode.'); return; }
+  if (mc().live && S.acct === 'real' && !confirm(`Start the Gold/BTC bot with REAL money? Stake ${mc().stake} USD per position, ${mc().count} positions per entry.`)) return;
+  $('gStatus').textContent = ''; MX.running = true; MX.halted = null; MX.last = 0; log(`Gold/BTC bot started (${mc().live?'LIVE':'paper'}, ${mc().side})`); mxRender();
+};
+const manual = side => { const c = mc(); if (MX.pos.length + 1 > c.maxOpen) { alert('Max open positions reached.'); return; } mxOpen(side, c); mxRender(); };
+$('mxBuyNow').onclick = () => manual('buy');
+$('mxSellNow').onclick = () => manual('sell');
+$('mxCloseAll').onclick = () => { mxCloseAll('manual close all'); mxRender(); };
+$('mxReset').onclick = () => {
+  if (MX.pos.length){ alert('Close all positions first.'); return; }
+  Object.assign(MX, {realized:0, trades:0, wins:0, losses:0, halted:null}); mxRender();
+};
+fillMults(); mxRender();
+
+// ---------- Simulation ----------
+const SIM = {t:null, n:0, dp:1000, mp:0, base:0, scen:'up'};
+const MX_BASE = {frxXAUUSD:2650, cryBTCUSD:95000};
+function gauss(){ let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2*Math.log(u)) * Math.cos(2*Math.PI*v); }
+function mxSimStep(){
+  let drift = 0;
+  if (SIM.scen === 'up') drift = 0.00008;
+  else if (SIM.scen === 'down') drift = -0.00008;
+  else if (SIM.scen === 'chop') drift = -0.02 * (SIM.mp - SIM.base) / SIM.base + 0.0003 * Math.sin(SIM.n / 12);
+  SIM.mp *= 1 + drift + 0.0002 * gauss();
+  return +SIM.mp.toFixed(2);
+}
+function simStart(){
+  if (S.sim) return;
+  if (wantConnected) disconnect();
+  S.sim = true;
+  LEDGER = LEDGER.filter(t => t.mode !== 'sim'); $('eFilter').value = 'sim'; earningsRender();
+  $('resetBtn').click();
+  S.bot.running = false; S.bot.open = null;
+  MX.pos = []; MX.pending = {};
+  Object.assign(MX, {realized:0, trades:0, wins:0, losses:0, halted:null, running:false, f:null, s:null, n:0}); MA.reset();
+  S.digits = []; S.pred = null; S.pip = 2; MX.pip = 2;
+  AI.scores = {freq:0, m1:0, m2:0}; S.acc = {n:0, hit:0, recent:[]};
+  SIM.n = 0; SIM.dp = 1000; SIM.scen = $('simScen').value; SIM.base = MX_BASE[MX.sym]; SIM.mp = SIM.base;
+  for (let i = 0; i < 200; i++) mxEma(mxSimStep());
+  MX.price = SIM.mp;
+  for (let i = 0; i < 300; i++){ SIM.dp += gauss() * 0.5; S.digits.push(lastDigitOf(SIM.dp, 2)); }
+  S.pred = AI.predict(S.digits);
+  if ($('simAuto').checked){
+    if ($('mode').value === 'matches' && +$('minConf').value > 11){ $('minConf').value = 10.5; log('Sim: Matches min confidence set to 10.5%'); }
+    if (+$('mxGap').value > 3){ $('mxGap').value = 3; log('Sim: Gold/BTC entry gap set to 3s'); }
+    S.bot.running = true; S.bot.cool = 0; MX.running = true; MX.last = 0;
+  }
+  setStatus(true, 'Simulation');
+  $('simBtn').textContent = 'Stop simulation';
+  log(`Simulation started (${SIM.scen}, ${MX.sym})`);
+  SIM.t = setInterval(simStep, 1000 / +$('simSpeed').value);
+  render(); mxRender(); simRender();
+}
+function simStop(){
+  if (!S.sim) return;
+  clearInterval(SIM.t); SIM.t = null; S.sim = false;
+  S.bot.running = false; S.bot.open = null; MX.running = false; mxCloseAll('simulation ended');
+  setStatus(false, 'Disconnected');
+  $('simBtn').textContent = 'Start simulation';
+  log('Simulation stopped');
+  render(); mxRender(); simRender();
+}
+function simStep(){
+  SIM.n++;
+  SIM.dp += gauss() * 0.5; if (SIM.dp < 10) SIM.dp = 1000;
+  const q = +SIM.dp.toFixed(2);
+  onTick(q, lastDigitOf(q, 2));
+  mxTick(mxSimStep());
+  simRender();
+}
+function simRender(){
+  const open = MX.pos.reduce((a,x) => a + (x.pnl || 0), 0), tot = MX.realized + open, b = S.bot;
+  $('simTicks').textContent = SIM.n;
+  const d = S.digits;
+  $('simDigit').textContent = d.length ? `${SIM.dp.toFixed(2)} / ${d[d.length-1]}` : '—';
+  $('simPick').textContent = S.pred ? argmax(S.pred.p) : '—';
+  $('simDigitPL').textContent = `${b.pl.toFixed(2)} (${b.trades})`;
+  $('simMxPrice').textContent = MX.price === null ? '—' : MX.price.toFixed(MX.pip);
+  $('simMxOpen').textContent = MX.pos.length;
+  $('simMxPL').textContent = tot.toFixed(2);
+  $('simMxPL').className = tot > 0 ? 'pos' : tot < 0 ? 'neg' : '';
+  $('simFeed').textContent = logs.slice(-14).reverse().join('\n');
+}
+$('simBtn').onclick = () => S.sim ? simStop() : simStart();
+
+// ---------- Earnings ledger and global caps ----------
+let LEDGER = [];
+try { LEDGER = JSON.parse(localStorage.getItem('derivbot_ledger') || '[]'); } catch(e) { LEDGER = []; }
+function ledgerAdd(bot, label, pnl, mode){
+  LEDGER.push({t:Date.now(), bot, label, pnl:+pnl, mode: S.sim ? 'sim' : mode});
+  if (LEDGER.length > 1000) LEDGER.shift();
+  saveLedger(); earningsRender();
+}
+function saveLedger(){ try { localStorage.setItem('derivbot_ledger', JSON.stringify(LEDGER.filter(t => t.mode !== 'sim').slice(-500))); } catch(e) {} }
+let capBusy = false;
+function globalCheck(){
+  if (capBusy || (!S.bot.running && !MX.running)) return;
+  const pc = +$('gProfit').value, lc = +$('gLoss').value;
+  const open = MX.pos.reduce((a,x) => a + (x.pnl || 0), 0), tot = S.bot.pl + MX.realized + open;
+  let why = null;
+  if (pc > 0 && tot >= pc) why = `profit cap reached (+${tot.toFixed(2)})`;
+  else if (lc > 0 && tot <= -lc) why = `loss cap reached (${tot.toFixed(2)})`;
+  if (!why) return;
+  capBusy = true;
+  if (S.bot.running) stopBot(why);
+  if (MX.running) mxHalt(why);
+  capBusy = false;
+  $('gStatus').textContent = 'All bots halted: ' + why;
+  log('All bots halted: ' + why);
+}
+const tmode = t => t.mode === 'live' ? 'demo' : t.mode;
+function earnRows(){ const f = $('eFilter').value; return LEDGER.filter(t => f === 'all' ? tmode(t) !== 'sim' : tmode(t) === f); }
+function updateBadge(){ const L = S.bot.live, on = L && L.ready, b = $('acctBadge'); b.textContent = on ? (S.acct === 'real' ? 'REAL MONEY' : 'DEMO') + ' ' : ''; b.style.color = S.acct === 'real' ? 'var(--bad)' : 'var(--good)'; }
+function earningsRender(){
+  const rows = earnRows(), sum = a => a.reduce((x,t) => x + t.pnl, 0), sgn = v => (v >= 0 ? '+' : '') + v.toFixed(2);
+  const tot = sum(rows), wins = rows.filter(t => t.pnl > 0), loss = rows.filter(t => t.pnl <= 0);
+  const gp = sum(wins), gl = -sum(loss), day = new Date().toDateString();
+  const setC = (id, v, txt) => { $(id).textContent = txt; $(id).className = v > 0 ? 'pos' : v < 0 ? 'neg' : ''; };
+  setC('eNet', tot, sgn(tot) + ' USD');
+  setC('eToday', sum(rows.filter(t => new Date(t.t).toDateString() === day)), sgn(sum(rows.filter(t => new Date(t.t).toDateString() === day))));
+  const dg = sum(rows.filter(t => t.bot === 'Digits')), mx = sum(rows.filter(t => t.bot === 'Gold/BTC'));
+  setC('eDigits', dg, sgn(dg)); setC('eMx', mx, sgn(mx));
+  $('eTrades').textContent = rows.length;
+  $('eRate').textContent = rows.length ? (wins.length / rows.length * 100).toFixed(1) + '%' : '—';
+  $('eGP').textContent = gp.toFixed(2); $('eGL').textContent = gl.toFixed(2);
+  $('eBW').textContent = rows.length ? `${sgn(Math.max(...rows.map(t => t.pnl)))} / ${sgn(Math.min(...rows.map(t => t.pnl)))}` : '—';
+  $('ePF').textContent = gl > 0 ? (gp / gl).toFixed(2) : (gp > 0 ? '∞' : '—');
+  const realSum = sum(LEDGER.filter(t => t.mode === 'real')); setC('eReal', realSum, sgn(realSum));
+  const notReal = rows.some(t => t.mode !== 'real');
+  $('eNote').textContent = !rows.length ? 'No trades yet.' : notReal ? 'Includes demo, paper or simulated trades. Only trades marked real are real money.' : 'Real-money account results.';
+  const pts = [0]; rows.forEach(t => pts.push(pts[pts.length-1] + t.pnl));
+  const lo = Math.min(...pts, 0), hi = Math.max(...pts, 0), span = (hi - lo) || 1;
+  const X = i => 10 + i / Math.max(pts.length - 1, 1) * 580, Y = v => 150 - (v - lo) / span * 140;
+  $('eChart').innerHTML = `<svg viewBox="0 0 600 160" width="100%" role="img" aria-label="Cumulative profit"><line x1="10" x2="590" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line)" stroke-dasharray="4 4"/><polyline fill="none" stroke="var(--accent)" stroke-width="2" points="${pts.map((v,i) => X(i).toFixed(1) + ',' + Y(v).toFixed(1)).join(' ')}"/></svg>`;
+  $('eRows').innerHTML = rows.length ? rows.slice(-30).reverse().map(t =>
+    `<tr><td>${new Date(t.t).toLocaleTimeString()}</td><td>${t.bot}</td><td>${t.label}</td><td class="${t.pnl>=0?'pos':'neg'}">${sgn(t.pnl)}</td><td>${t.mode}</td></tr>`).join('')
+    : '<tr><td colspan="5" class="note">No trades yet</td></tr>';
+}
+$('eFilter').onchange = earningsRender;
+$('eClear').onclick = () => { if (confirm('Delete all saved trade history?')){ LEDGER = []; saveLedger(); earningsRender(); } };
+$('eExport').onclick = () => {
+  const csv = 'time,bot,trade,pnl,mode\n' + earnRows().map(t => [new Date(t.t).toISOString(), t.bot, '"' + t.label.replace(/"/g, '""') + '"', t.pnl.toFixed(2), t.mode].join(',')).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'})); a.download = 'deriv-bot-earnings.csv'; a.click();
+};
+earningsRender();
+
+// ---------- Account list (demo and real) ----------
+let ACCTS = [];
+const esc = v => String(v).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function renderAccts(){
+  $('acctRows').innerHTML = ACCTS.length ? ACCTS.map(a => {
+    const real = a.account_type === 'real';
+    return `<tr><td style="color:var(${real ? '--bad' : '--good'});font-weight:600">${real ? 'REAL' : 'DEMO'}</td><td>${esc(a.account_id)}</td><td>${esc(a.balance ?? '—')} ${esc(a.currency || '')}</td><td>${esc(a.status || '—')}</td><td><button class="btn alt" data-use="${esc(a.account_id)}">Use</button></td></tr>`;
+  }).join('') : '<tr><td colspan="5" class="note">No accounts found.</td></tr>';
+}
+$('acctsBtn').onclick = async () => {
+  const appId = $('appId').value.trim(), pat = $('pat').value.trim();
+  if (!appId || !pat){ alert('Enter your App ID and token first.'); return; }
+  $('acctNote').textContent = 'Loading accounts…';
+  try {
+    const r = await fetch('https://api.derivws.com/trading/v1/options/accounts', {headers:{'Authorization':'Bearer ' + pat, 'Deriv-App-ID':appId}});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    const list = Array.isArray(j.data) ? j.data : Array.isArray(j) ? j : (j.data && j.data.accounts) || [];
+    ACCTS = list.map(a => ({account_id:a.account_id, account_type:a.account_type, balance:a.balance, currency:a.currency, status:a.status}));
+    renderAccts();
+    $('acctNote').textContent = ACCTS.length ? 'Tap Use on a row, then tap Connect trading. Real accounts also need REAL typed in the confirmation box.' : 'The request worked but no accounts were listed.';
+    log(`Loaded ${ACCTS.length} account(s)`);
+  } catch(e){
+    $('acctNote').textContent = 'Failed: ' + e.message + ' (check App ID and token, or CORS: run from a local server or your hosted page)';
+    log('Account list failed: ' + e.message);
+  }
+};
+$('acctRows').onclick = e => {
+  const id = e.target.dataset && e.target.dataset.use; if (!id) return;
+  const a = ACCTS.find(x => x.account_id === id); if (!a) return;
+  $('accId').value = a.account_id; $('acctType').value = a.account_type;
+  $('acctNote').textContent = `Selected ${a.account_type.toUpperCase()} account ${a.account_id}. ` + (a.account_type === 'real' ? 'Type REAL in the confirmation box, then tap Connect trading.' : 'Now tap Connect trading.');
+};
+
+// ---------- controls ----------
+$('connectBtn').onclick = () => { if (S.sim) simStop(); wantConnected ? disconnect() : connect(); };
+$('symbol').onchange = () => {
+  S.sym = $('symbol').value;
+  if (S.ws && S.ws.readyState === 1){ setStatus(true, 'Connected · ' + S.sym); subscribe(); }
+};
+render();
+log('Ready. Press Connect on the Dashboard.');
+})();
+</script>
+</body>
+</html>
